@@ -1,13 +1,16 @@
-import api from './api.js'
+import api from './api'
 
-// Aceita tanto uma lista simples quanto respostas paginadas
-// ({ content: [] }, { data: [] }, { items: [] }, { imoveis: [] }).
-function extrairLista(corpo) {
-  if (Array.isArray(corpo)) return corpo
-  return corpo?.content ?? corpo?.data ?? corpo?.items ?? corpo?.imoveis ?? []
+function extrairLista(data) {
+  if (Array.isArray(data)) return data
+  return data?.content ?? data?.data ?? []
 }
 
-export async function listarImoveis(params = {}) {
-  const { data } = await api.get('/imoveis', { params })
+export async function listarImoveis() {
+  const { data } = await api.get('/imoveis')
   return extrairLista(data)
+}
+
+export async function buscarImovel(id) {
+  const { data } = await api.get(`/imoveis/${id}`)
+  return data
 }

@@ -1,62 +1,41 @@
 import axios from 'axios'
 
-const TOKEN_KEY = 'token'
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 export const tokenStorage = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  get: () => localStorage.getItem('token'),
+  set: (t) => localStorage.setItem('token', t),
+  clear: () => localStorage.removeItem('token'),
 }
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
-  timeout: 15000,
-})
+const api = axios.create({ baseURL: API_URL })
 
-// Toda requisição autenticada envia Authorization: Bearer <token>
 api.interceptors.request.use((config) => {
   const token = tokenStorage.get()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// 401 (sessão expirada): apaga o token e leva ao login
 api.interceptors.response.use(
-  (response) => response,
+  (resposta) => resposta,
   (error) => {
     if (error.response?.status === 401 && tokenStorage.get()) {
       tokenStorage.clear()
-      window.location.assign('/login')
+      window.location.assign('/login?expirou=1')
     }
     return Promise.reject(error)
-  },
+  }
 )
 
-// Converte qualquer erro da API em uma mensagem amigável (nunca um JSON)
 export function mensagemDeErro(error) {
-  if (!error.response) {
-    return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
-  }
-
+  if (!error.response) return 'Não foi possível conectar ao servidor.'
   const { status, data } = error.response
-  const mensagemDoBackend = typeof data?.message === 'string' ? data.message : null
-
-  switch (status) {
-    case 401:
-      return 'Sua sessão expirou. Faça login novamente.'
-    case 403:
-      return 'Acesso negado. Você não tem permissão para realizar esta ação.'
-    case 404:
-      return 'Item não encontrado.'
-    case 409:
-      return mensagemDoBackend ?? 'Esta ação não é permitida pelas regras do sistema.'
-    default:
-      return status >= 500
-        ? 'Ocorreu um erro no servidor. Tente novamente em instantes.'
-        : (mensagemDoBackend ?? 'Não foi possível concluir a operação.')
-  }
+  if (status === 401) return 'Sessão inválida. Faça login novamente.'
+  if (status === 403) return 'Você não tem permissão para esta ação.'
+  if (status === 404) return data?.message || 'Registro não encontrado.'
+  if (status === 400 || status === 409) return data?.message || 'Não foi possível concluir a operação.'
+  if (status >= 500) return 'Erro no servidor. Tente novamente em instantes.'
+  return 'Ocorreu um erro inesperado.'
 }
 
 export default api

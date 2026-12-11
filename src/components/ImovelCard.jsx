@@ -1,30 +1,33 @@
-// Os campos podem vir como texto ou como objeto ({ nome }), dependendo do backend.
-const texto = (valor) => (valor && typeof valor === 'object' ? valor.nome : valor)
+import { Link } from 'react-router-dom'
+import { classeStatus, precosDoImovel, rotuloStatus } from '../utils/formatar'
 
-const moeda = (valor) =>
-  Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-
-export default function ImovelCard({ imovel }) {
-  const foto = imovel.fotos?.[0]?.url ?? imovel.foto ?? imovel.fotoUrl
-  const tipo = texto(imovel.tipo) ?? texto(imovel.tipoImovel)
-  const bairro = texto(imovel.bairro)
-  const cidade = imovel.cidade ?? imovel.bairro?.cidade
-  const finalidade = texto(imovel.finalidade) ?? texto(imovel.tipoOferta)
-
+export default function ImovelCard({ imovel, foto }) {
   return (
     <article className="card">
       {foto ? (
-        <img className="card-foto" src={foto} alt={`${tipo ?? 'Imóvel'} em ${bairro ?? ''}`} />
+        <img className="card-foto" src={foto} alt={imovel.titulo} loading="lazy" />
       ) : (
-        <div className="card-foto card-foto-vazia">Sem foto</div>
+        <div className="card-foto card-sem-foto">Sem foto</div>
       )}
-
-      <div className="card-corpo">
-        {finalidade && <span className="selo">{finalidade}</span>}
-        <h3>{tipo ?? 'Imóvel'}</h3>
-        <p className="local">{[bairro, texto(cidade)].filter(Boolean).join(' · ')}</p>
-        {imovel.valor != null && <p className="valor">{moeda(imovel.valor)}</p>}
+      <div className="card-topo">
+        <span className="badge b-azul">{imovel.finalidade}</span>
+        {imovel.status && imovel.status !== 'DISPONIVEL' && (
+          <span className={`badge ${classeStatus(imovel.status)}`}>{rotuloStatus(imovel.status)}</span>
+        )}
       </div>
+      <h3>{imovel.titulo || imovel.tipoImovel?.nome}</h3>
+      <p className="suave">
+        {imovel.tipoImovel?.nome} · {imovel.bairro?.nome} · {imovel.bairro?.cidade}
+      </p>
+      <p className="suave">
+        {imovel.dormitorios ?? 0} dorm. · {imovel.banheiros ?? 0} banh. · {imovel.garagem ?? 0} vaga(s)
+      </p>
+      <div className="precos">
+        {precosDoImovel(imovel).map((p) => (
+          <strong key={p}>{p}</strong>
+        ))}
+      </div>
+      <Link to={`/imoveis/${imovel.id}`} className="btn btn-pequeno">Ver detalhes</Link>
     </article>
   )
 }
